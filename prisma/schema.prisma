@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Service {
+  id              Int                     @id
+  name            String                  @unique
+  leads           Lead[]
+  allocationState ServiceAllocationState?
+}
+
+model Provider {
+  id             Int              @id
+  name           String           @unique
+  monthlyQuota   Int              @default(10)
+  remainingQuota Int              @default(10)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  assignments    LeadAssignment[]
+}
+
+model Lead {
+  id          String           @id @default(cuid())
+  name        String
+  phoneNumber String
+  city        String
+  description String
+  serviceId   Int
+  service     Service          @relation(fields: [serviceId], references: [id])
+  assignments LeadAssignment[]
+  createdAt   DateTime         @default(now())
+
+  @@unique([phoneNumber, serviceId])
+  @@index([serviceId])
+}
+
+model LeadAssignment {
+  id         String   @id @default(cuid())
+  leadId     String
+  providerId Int
+  assignedAt DateTime @default(now())
+  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  provider   Provider @relation(fields: [providerId], references: [id])
+
+  @@unique([leadId, providerId])
+  @@index([providerId])
+}
+
+model ServiceAllocationState {
+  serviceId Int      @id
+  cursor    Int      @default(0)
+  updatedAt DateTime @updatedAt
+  service   Service  @relation(fields: [serviceId], references: [id])
+}
+
+model WebhookEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+}
